@@ -1,0 +1,22 @@
+Version: 1.0
+
+Runtime: nodejs22
+
+Build:
+
+  Commands:
+
+    Build:
+      - corepack enable
+      - corepack prepare pnpm@latest --activate
+      - pnpm install --frozen-lockfile
+      - pnpm --filter web build
+
+Run:
+
+  Runtime-version: 22
+
+  Command: pnpm --filter web start
+
+  Network:
+    Port: 3000

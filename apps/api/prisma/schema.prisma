@@ -1,0 +1,181 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  OFFICER
+  CITIZEN
+}
+
+enum IncidentStatus {
+  REPORTED
+  UNDER_REVIEW
+  ASSIGNED
+  IN_PROGRESS
+  RESOLVED
+}
+
+enum Priority {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+
+model User {
+  id        String @id @default(cuid())
+  firstName String
+  lastName  String
+  email     String @unique
+  password  String
+  role      Role   @default(CITIZEN)
+
+  departmentId String?
+
+  department Department? @relation(fields: [departmentId], references: [id])
+
+  incidents    Incident[]    @relation("Reporter")
+  assignments  Assignment[]
+  comments     Comment[]
+  refreshToken RefreshToken?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("users")
+}
+
+model Department {
+  id   String @id @default(cuid())
+  name String @unique
+
+  officers    User[]
+  assignments Assignment[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("departments")
+}
+
+model Category {
+  id   String @id @default(cuid())
+  name String @unique
+
+  incidents Incident[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("categories")
+}
+
+model Incident {
+  id String @id @default(cuid())
+
+  title       String
+  description String
+
+  latitude  Decimal @db.Decimal(10, 7)
+  longitude Decimal @db.Decimal(10, 7)
+
+  priority Priority
+  status   IncidentStatus @default(REPORTED)
+
+  categoryId String
+  reporterId String
+
+  category Category @relation(fields: [categoryId], references: [id])
+  reporter User     @relation("Reporter", fields: [reporterId], references: [id])
+
+  images      IncidentImage[]
+  comments    Comment[]
+  assignments Assignment[]
+
+  aiSummary String?
+
+  aiConfidence Float?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([status])
+  @@index([priority])
+  @@index([categoryId])
+  @@index([reporterId])
+  @@map("incidents")
+}
+
+model IncidentImage {
+  id String @id @default(cuid())
+
+  incidentId String
+
+  url String
+
+  incident Incident @relation(fields: [incidentId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+
+  @@map("incident_images")
+}
+
+model Assignment {
+  id String @id @default(cuid())
+
+  incidentId   String
+  officerId    String?
+  departmentId String
+
+  incident Incident @relation(fields: [incidentId], references: [id], onDelete: Cascade)
+
+  officer User? @relation(fields: [officerId], references: [id])
+
+  department Department @relation(fields: [departmentId], references: [id])
+
+  assignedAt DateTime @default(now())
+
+  @@index([incidentId])
+  @@index([officerId])
+  @@map("assignments")
+}
+
+model Comment {
+  id String @id @default(cuid())
+
+  incidentId String
+  userId     String
+
+  message String
+
+  incident Incident @relation(fields: [incidentId], references: [id], onDelete: Cascade)
+
+  user User @relation(fields: [userId], references: [id])
+
+  createdAt DateTime @default(now())
+
+  @@index([incidentId])
+  @@map("comments")
+}
+
+model RefreshToken {
+  id String @id @default(cuid())
+
+  userId    String   @unique
+  token     String
+  expiresAt DateTime
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([expiresAt])
+  @@map("refresh_tokens")
+}

@@ -1,0 +1,38 @@
+# infrastructure/aws-resources.yml
+
+Resources:
+
+  RDS:
+    Engine: PostgreSQL 16
+    MultiAZ: false
+
+  S3:
+    Bucket: cityos-hackathon
+
+  CloudFront:
+    Enabled: true
+
+  AppRunner:
+    API: cityos-api
+
+    WEB: cityos-web
+
+  SecretsManager:
+
+    DATABASE_URL
+
+    JWT_SECRET
+
+    REFRESH_TOKEN_SECRET
+
+    AWS_ACCESS_KEY_ID
+
+    AWS_SECRET_ACCESS_KEY
+
+    BEDROCK_MODEL_ID
+
+  CloudWatch:
+
+    Logs: enabled
+
+    Metrics: enabled
